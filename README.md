@@ -12,6 +12,7 @@ The inspector includes:
 
 - an element picker
 - source locations and GPUI element IDs with copy actions
+- a Hierarchy tab that shows the selected element's global ID ancestry and source location
 - a box model view with element bounds, content size, margin, border, and padding
 - a computed values panel with measured bounds, content size, explicit dimensions, spacing, opacity, visibility, and background
 - temporary quick style edits for the selected `Div`, including presets, incremental size/spacing/opacity controls, background, visibility, reset, and copy/export actions

@@ -178,6 +178,7 @@ pub fn toggle_active_window(cx: &mut App) {
 enum Tab {
   #[default]
   Element,
+  Hierarchy,
   Keyboard,
   Performance,
   Window,
@@ -217,6 +218,8 @@ fn render_inspector(
     .flex_col()
     .gap_3();
   let content = match (tab, active_element) {
+    (Tab::Hierarchy, Some(id)) => content.child(render_hierarchy(&id, config)),
+    (Tab::Hierarchy, None) => content.child(render_empty_state(is_picking, config)),
     (Tab::Keyboard, _) => content.child(render_keyboard(window, cx, &panel.keyboard_log, config)),
     #[cfg(feature = "profiler")]
     (Tab::Performance, _) => content.child(performance::render_performance(
@@ -361,6 +364,11 @@ fn render_tabs(active: Tab, tab_state: &Rc<RefCell<Tab>>, config: &Config) -> Di
       Tab::Element,
       "gpui-devtools-tab-element",
       "Element",
+    ))
+    .child(tab_button(
+      Tab::Hierarchy,
+      "gpui-devtools-tab-hierarchy",
+      "Hierarchy",
     ))
     .child(tab_button(
       Tab::Keyboard,
@@ -510,6 +518,51 @@ fn element_report(id: &InspectorElementId, details: Option<&str>) -> String {
   ];
   lines.extend(details.map(str::to_owned));
   lines.join("\n")
+}
+
+fn render_hierarchy(id: &InspectorElementId, config: &Config) -> Div {
+  let path = id
+    .path
+    .global_id
+    .iter()
+    .map(ToString::to_string)
+    .collect::<Vec<_>>();
+  let mut panel = section("Selected element path", config)
+    .child(property("Source", source_location(id), config))
+    .child(property("Instance", id.instance_id.to_string(), config));
+  if path.is_empty() {
+    return panel.child(
+      div()
+        .text_sm()
+        .text_color(rgb(config.muted_text))
+        .child("This element has no global GPUI element IDs."),
+    );
+  }
+  for (depth, element_id) in path.iter().enumerate() {
+    let selected = depth + 1 == path.len();
+    panel = panel.child(
+      div()
+        .flex()
+        .items_center()
+        .gap_2()
+        .pl(gpui::px((depth as f32) * 14.0))
+        .text_sm()
+        .text_color(if selected {
+          rgb(config.accent)
+        } else {
+          rgb(config.text)
+        })
+        .child(if selected { "●" } else { "└" })
+        .child(element_id.clone()),
+    );
+  }
+  panel.child(
+    div()
+      .mt_2()
+      .text_xs()
+      .text_color(rgb(config.muted_text))
+      .child("GPUI exposes the selected element's ID ancestry here. Sibling elements are not available through the public inspector API."),
+  )
 }
 
 fn render_div_state(
